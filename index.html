@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study map: computer science in Germany and Japan</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<style>
+:root{color-scheme:dark;--ink:#f4f1ff;--mute:#b7b1d6;--pink:#ff9ecb;--lav:#b9a7ff;--go:#7ee8bd;--step:#ffd27d;--no:#ff9a9a;--none:#b9a7ff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);background:radial-gradient(40rem 30rem at 0 0,#3b2a6b88,transparent),radial-gradient(35rem 30rem at 100% 30%,#6b2a5566,transparent),#14122b;background-attachment:fixed}
+main{max-width:62rem;margin:auto;padding:0 16px 48px}
+nav{position:sticky;top:8px;z-index:1100;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0;padding:6px;border-radius:24px}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;padding:6px 12px;border-radius:99px}
+nav a:hover{background:#ffffff1a}
+.glass{background:#ffffff12;border:1px solid #ffffff24;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+header{text-align:center;padding:40px 0 16px}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:0 0 8px}
+h2{margin:48px 0 12px;scroll-margin-top:80px}
+.mute{color:var(--mute);font-size:.9rem}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
+.card{border-radius:26px;padding:18px}
+.card h3{margin:0 0 4px;font-size:1.05rem}
+.big{font-size:2rem;font-weight:800;color:var(--pink)}
+label{font-size:.85rem;font-weight:600}
+select,input,button{font:inherit;color:var(--ink);background:#ffffff14;border:1px solid #ffffff2e;border-radius:16px;padding:9px 14px}
+select,input{display:block;width:100%;margin-top:4px}
+option{background:#221f42}
+button{cursor:pointer;font-weight:600}
+button.primary,button[aria-pressed=true]{background:linear-gradient(120deg,var(--pink),var(--lav));color:#1d1838;border:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+a{color:var(--lav)}
+table{border-collapse:collapse;width:100%;min-width:34rem;font-size:.9rem}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #ffffff1f;vertical-align:top}
+.scroll{overflow-x:auto}
+#map{height:360px;border-radius:26px;overflow:hidden;position:relative;z-index:0}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#262247;color:var(--ink)}
+.flag{display:inline-block;width:30px;height:20px;border-radius:5px;background:var(--flag);box-shadow:0 0 0 1px #ffffff55,0 3px 10px #0006;vertical-align:middle;flex:none}
+.DE{--flag:linear-gradient(#111 33.3%,#d00 33.3% 66.6%,#ffce00 66.6%);--tint:#ffce00}
+.JP{--flag:radial-gradient(circle closest-side,#bc002d 60%,#fff 63%);--tint:#ff5c7c}
+.uni{position:relative;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 16%,transparent),#ffffff0d 55%);border-color:color-mix(in srgb,var(--tint) 45%,transparent);transition:transform .2s,box-shadow .2s}
+.uni:hover{transform:translateY(-4px);box-shadow:0 14px 34px color-mix(in srgb,var(--tint) 25%,transparent)}
+.uni::after{content:"";position:absolute;right:-22px;top:-14px;width:120px;height:80px;border-radius:18px;background:var(--flag);opacity:.16;transform:rotate(12deg);pointer-events:none}
+.country{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 0}
+.head{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.tabs .flag,td .flag{width:21px;height:14px;margin-right:6px}
+#map{background:#1b1938;border:1px solid #ffffff24}
+.leaflet-container{background:#1b1938}
+.pin{display:block;width:34px;height:24px;border-radius:7px;background:var(--flag);border:2px solid #fff;box-shadow:0 0 16px var(--tint)}
+.state{fill:#b9a7ff;fill-opacity:.25;stroke:#b9a7ff;stroke-width:1;transition:fill-opacity .3s,fill .3s}
+.state.on{fill:#ff9ecb;fill-opacity:.7;stroke:#fff;stroke-width:2.5;stroke-dasharray:8 6;filter:drop-shadow(0 0 10px #ff9ecb);animation:march .8s linear infinite,glow 1.4s ease-in-out infinite}
+@keyframes march{to{stroke-dashoffset:-28}}
+@keyframes glow{50%{fill-opacity:.35}}
+.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#1d1838;font-weight:800;font-size:.75rem;border:3px solid var(--tint);box-shadow:0 4px 14px #0008;overflow:hidden;transition:transform .25s}
+.logo img{width:100%;height:100%;object-fit:contain;padding:3px}
+.logo:hover{transform:scale(1.25)}
+@media (prefers-reduced-motion:reduce){.state.on{animation:none}.logo{transition:none}}
+#wrap{position:relative}
+#wrap #map{height:75vh;min-height:440px}
+#wrap.full{position:fixed;inset:0;z-index:2000;background:#14122b}
+#wrap.full #map{height:100%;border-radius:0}
+#info{position:absolute;z-index:1000;left:12px;bottom:28px;width:min(330px,calc(100% - 24px));max-height:70%;overflow:auto;border-radius:22px;padding:14px;background:#201d40e6}
+#info p{margin:6px 0}
+#info details{border-top:1px solid #ffffff22;padding:8px 0}
+#info summary{cursor:pointer;font-weight:800}
+#full{position:absolute;z-index:1000;right:12px;top:12px;background:#201d40e6}
+.bar{height:7px;border-radius:9px;background:#ffffff1f;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--lav));transition:width .4s}
+@media (max-width:600px){#info{max-height:48%}}
+.fly{stroke:#7ee8bd;stroke-dasharray:8 8;animation:march .7s linear infinite}
+.plane{display:block;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 14px 5px #7ee8bd}
+#dlist label{display:flex;gap:10px;margin:10px 0;font-size:.95rem}
+#dlist input{width:auto;display:inline;margin:0}
+@media (prefers-reduced-motion:reduce){.fly{animation:none}}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+#info{bottom:74px;transform-origin:bottom left;transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1),visibility .25s}
+#info.shut{opacity:0;visibility:hidden;transform:scale(.6) translateY(30px)}
+#toggle{position:absolute;z-index:1001;left:12px;bottom:24px;display:flex;align-items:center;gap:8px;border-radius:99px;background:linear-gradient(120deg,var(--pink),var(--lav));color:#1d1838;border:0;font-weight:800;box-shadow:0 6px 20px #0007;transition:transform .2s}
+#toggle:hover{transform:scale(1.07)}
+#toggle:active{transform:scale(.94)}
+#toggle i{width:9px;height:9px;border-radius:50%;background:#1d1838}
+#toggle.new i{animation:ping 1.2s ease-in-out infinite}
+@keyframes ping{50%{transform:scale(1.8);opacity:.4}}
+@media (prefers-reduced-motion:reduce){#info,#toggle{transition:none}#toggle.new i{animation:none}}
+#dock{position:absolute;z-index:1001;left:10px;bottom:22px;display:flex;gap:4px;padding:4px;border-radius:99px;background:#201d40d9}
+#dock button,#full{font-size:.75rem;padding:5px 11px;border-radius:99px;line-height:1.2}
+#dock #toggle{position:static;box-shadow:none;gap:6px}
+#dock #next{background:none;border:0}
+#dock #toggle i{width:6px;height:6px}
+#info{left:10px;bottom:66px;width:min(264px,calc(100% - 20px));padding:12px;border-radius:18px;font-size:.82rem}
+#info h3{margin:0;font-size:.95rem}
+#info .flag{width:18px;height:12px}
+#info p{margin:4px 0}
+#info details{padding:5px 0}
+#info ul{margin:6px 0;padding-left:16px}
+#info .links a{margin-left:8px}
+#info{width:min(280px,calc(100% - 20px));border:1px solid #ffffff2b;background:#1f1b42ee;box-shadow:0 18px 44px #000a}
+.hero{border-radius:14px;padding:12px;margin-bottom:8px;background:linear-gradient(130deg,color-mix(in srgb,var(--tint) 38%,#262152),#2b2460)}
+#info .hero h3{margin:7px 0 0;font-size:1.02rem}
+#info .hero p{margin:0;opacity:.8}
+.stats{display:flex;gap:8px;margin-bottom:8px}
+.ring{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;flex:none;background:conic-gradient(var(--pink) calc(var(--p)*1%),#ffffff1c 0)}
+.ring span{display:grid;place-content:center;width:66px;height:66px;border-radius:50%;background:#1f1b42;text-align:center;font-size:.65rem;line-height:1.1}
+.ring b,.tile b{display:block;font-size:1.25rem}
+.tile{flex:1;display:grid;place-content:center;text-align:center;border-radius:16px;background:#ffffff12;font-size:.72rem}
+#info details.prog{border:0;border-radius:14px;background:#ffffff10;padding:9px 11px;margin-bottom:6px}
+.prog summary em{display:block;font-style:normal;font-size:.72rem}
+.chip{display:inline-block;margin:0 4px 4px 0;padding:3px 9px;border-radius:99px;background:#b9a7ff2e;font-size:.72rem}
+#info a.btn{display:inline-block;margin:2px 0;padding:6px 12px;border-radius:99px;background:linear-gradient(120deg,var(--pink),var(--lav));color:#1d1838;font-weight:800;text-decoration:none;font-size:.74rem}
+#info .links{display:flex;flex-wrap:wrap;gap:6px}
+#info .links a{margin:0}
+.fact{display:flex;gap:9px;align-items:flex-start;padding:9px;margin-bottom:6px;border-radius:14px;background:#ffffff10}
+.fact b{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--tint);color:#1d1838}
+:root{--btn:linear-gradient(120deg,#5b5ce6,#2f80ed)}
+button.primary,button[aria-pressed=true],#dock #toggle,#info a.btn{background:var(--btn);color:#fff}
+#dock #toggle i{background:#fff}
+button,#info a.btn{transition:transform .2s,box-shadow .2s,background-color .2s,filter .2s}
+button:hover,#info a.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px #5b5ce666;filter:brightness(1.18)}
+button:active,#info a.btn:active{transform:scale(.96)}
+:focus-visible{outline:2px solid #8fb8ff;outline-offset:2px}
+nav{touch-action:none;user-select:none;cursor:grab}
+nav a{position:relative;z-index:1;transition:color .25s,background .25s}
+nav a.on{color:#fff}
+nav a.on:hover{background:none}
+#slide{position:absolute;left:0;top:0;border-radius:99px;background:var(--btn);box-shadow:0 4px 16px #5b5ce688;transition:all .35s cubic-bezier(.3,1.3,.5,1)}
+.chead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.chead b{font-size:1.8rem}
+#dlist{display:grid;gap:10px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
+#dlist .task{display:flex;align-items:center;gap:12px;margin:0;padding:13px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff1f;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+#dlist .task:hover{transform:translateY(-2px);border-color:#8b8cff}
+#dlist input{position:absolute;opacity:0}
+.tick{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid #8b8cff;display:grid;place-items:center}
+.tick::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .2s;margin-top:-3px}
+.task input:checked+.tick{background:var(--btn);border-color:transparent}
+.task input:checked+.tick::after{transform:rotate(45deg) scale(1)}
+.task input:focus-visible+.tick{outline:2px solid #8fb8ff;outline-offset:3px}
+#dlist .task:has(input:checked){background:#5b5ce62e;border-color:#8b8cff66}
+.task small{display:block;font-weight:400;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){#slide,button{transition:none}}
+button,#info a.btn,nav a{isolation:isolate;overflow:hidden;--wave:linear-gradient(#000 0 0) left/calc(100% - 23px) 100% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='32' preserveAspectRatio='none'%3E%3Cpath d='M0 0H8C24 10 24 12 8 18S0 28 8 32H0Z'/%3E%3C/svg%3E") right 0/24px 32px repeat-y}
+button,#info a.btn{position:relative}
+#dock #toggle{position:relative;left:auto;bottom:auto}
+button::before,button::after,#info a.btn::before,#info a.btn::after,nav a::before,nav a::after{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(100% + 26px);z-index:-1;pointer-events:none;-webkit-mask:var(--wave);mask:var(--wave);transform:translateX(-101%);transition:transform .7s cubic-bezier(.25,.8,.3,1)}
+button::before,#info a.btn::before,nav a::before{background:#bdf3ffaa}
+button::after,#info a.btn::after,nav a::after{background:linear-gradient(90deg,#065a82,#0891b2);transition-delay:.12s}
+@media (hover:hover){
+button:hover::before,button:hover::after,#info a.btn:hover::before,#info a.btn:hover::after,nav a:not(.on):hover::before,nav a:not(.on):hover::after{transform:translateX(0);animation:tide 1.2s linear infinite}
+button:hover,#info a.btn:hover,nav a:not(.on):hover{color:#fff}
+}
+@keyframes tide{to{-webkit-mask-position:left,right 32px;mask-position:left,right 32px}}
+@media (prefers-reduced-motion:reduce){button::before,button::after,nav a::before,nav a::after,#info a.btn::before,#info a.btn::after{transition:none;animation:none!important}}
+button::before,button::after,#info a.btn::before,#info a.btn::after,nav a::before,nav a::after{top:50%;bottom:auto;left:50%;width:calc(150% + 60px);height:auto;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-45deg) translateX(-102%);transition-duration:.8s}
+@media (hover:hover){button:hover::before,button:hover::after,#info a.btn:hover::before,#info a.btn:hover::after,nav a:not(.on):hover::before,nav a:not(.on):hover::after{transform:translate(-50%,-50%) rotate(-45deg) translateX(0)}}
+@media (max-width:600px){
+nav{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;touch-action:pan-x}
+nav a{flex:none}
+#info{bottom:76px;max-height:calc(100% - 88px)}
+#dock{bottom:34px}
+.leaflet-control-attribution{font-size:8px;line-height:1.3}
+}
+</style>
+</head>
+<body>
+<main>
+<nav class="glass"><a href="#check">Eligibility</a><a href="#dead">Deadlines</a><a href="#money">Scholarships</a><a href="#cost">Costs</a><a href="#work">Work</a><a href="#docs">Checklist</a><a href="#compare">Compare</a><a href="#where">Map</a></nav>
+<header>
+<h1>Find your computer science degree abroad</h1>
+<p class="mute">For Bangladeshi students looking at 5 universities (6 programs) across Germany and Japan. Check what you need, watch deadlines and compare your favourites.</p>
+</header>
+<h2 id="check">Check your eligibility</h2>
+<form id="f" class="glass card grid">
+<label>Highest qualification<select id="q"><option value="hsc">HSC (science)</option><option value="hscOther">HSC (business or humanities)</option><option value="uni">HSC and some university study</option><option value="al">International A Level</option></select></label>
+<label>A Level Maths and a science C or higher<select id="al"><option value="no">No or not applicable</option><option value="yes">Yes</option></select></label>
+<label>IELTS score<input id="ielts" type="number" min="0" max="9" step="0.5" placeholder="Empty if not taken"></label>
+<label>EJU Maths 2 and science at or above average<select id="eju"><option value="no">No or not taken</option><option value="yes">Yes</option></select></label>
+<button class="primary">Check my options</button>
+</form>
+<p id="sum" aria-live="polite"></p>
+<div class="tabs" id="tabs"><button data-f="all" aria-pressed="true">All</button><button data-f="go" aria-pressed="false">Eligible to apply</button><button data-f="step" aria-pressed="false">Needs a step</button><button data-f="DE" aria-pressed="false"><span class="flag DE"></span>Germany</button><button data-f="JP" aria-pressed="false"><span class="flag JP"></span>Japan</button><button data-f="saved" aria-pressed="false">Saved</button></div>
+<div id="list" class="grid"></div>
+<h2 id="dead">Upcoming deadlines</h2>
+<div id="days" class="grid"></div>
+<p class="mute">German dates assume the same yearly deadline. Confirm each one.</p>
+<h2 id="compare">Compare saved programs</h2>
+<div class="glass card scroll" id="table"></div>
+<h2 id="money">Scholarships</h2>
+<div class="tabs" id="stabs"><button data-c="" aria-pressed="true">All</button><button data-c="DE"><span class="flag DE"></span>Germany</button><button data-c="JP"><span class="flag JP"></span>Japan</button></div>
+<div id="sch" class="grid"></div>
+<h2 id="cost">Yearly cost calculator</h2>
+<div class="glass card grid">
+<label>University<select id="cu"></select></label>
+<label>Living cost per month<input id="cl" type="number" min="0"></label>
+<label>Tuition per year<input id="ct" type="number" min="0" placeholder="Enter from official page"></label>
+<label>Scholarship per month<input id="cs" type="number" min="0" value="0"></label>
+<div aria-live="polite"><div class="big" id="total"></div><div class="mute" id="cnote"></div></div>
+</div>
+<h2 id="work">Part-time work rules</h2>
+<div class="grid">
+<div class="glass card uni DE"><span class="flag DE"></span><h3>Germany</h3><p>140 full days or 280 half days a year, or up to 20 hours a week during lectures.</p><a href="https://www.make-it-in-germany.com/en/" target="_blank" rel="noopener">Official source: Make it in Germany</a></div>
+<div class="glass card uni JP"><span class="flag JP"></span><h3>Japan</h3><p>Get work permission first. Then up to 28 hours a week in term, and 8 hours a day in long holidays.</p><a href="https://www.studyinjapan.go.jp/en/" target="_blank" rel="noopener">Official source: Study in Japan</a></div>
+</div>
+<h2 id="docs">Your application checklist</h2>
+<div class="glass card"><div class="chead"><b id="dpct"></b><span class="mute" id="dleft"></span></div><div class="bar"><i id="dbar"></i></div><div id="dlist"></div></div>
+<p><button type="button" id="share">Share with a friend</button></p>
+<h2 id="where">Where they are</h2>
+<div class="tabs" id="zoom"><button data-z="">World</button><button data-z="DE"><span class="flag DE"></span>Germany</button><button data-z="JP"><span class="flag JP"></span>Japan</button></div>
+<div id="wrap"><div id="map" aria-label="Map of universities"></div><button type="button" id="full">Expand</button><div id="info" class="glass shut" aria-live="polite"></div><div id="dock" class="glass"><button type="button" id="toggle" class="new" aria-controls="info" aria-expanded="false"><i></i><span>Guide</span></button><button type="button" id="next">Next university</button></div></div>
+<p class="mute">A guide, not an admission decision. Data collected 23 December 2026 and not fully verified. Confirm everything on the official page.</p>
+</main>
+<script>
+const unis=[
+{n:"TUM Heilbronn",c:"DE",at:[49.148,9.216],city:"Heilbronn",p:[["Information Engineering","DE","15 May to 15 July","Non-EU tuition applies (confirm 2027/28 rates) + semester fee","https://chn.tum.de/study-programs/bachelor-in-information-engineering"]]},
+{n:"Saarland University",c:"DE",at:[49.256,7.041],city:"Saarbrücken",p:[["Computer Science","DE","By 15 July (early tracks vary)","No tuition; semester fee applies","https://www.uni-saarland.de/en/study/programmes/bachelor/computer-science.html"],["Cybersecurity","DE","By 15 July (early/interview tracks vary)","No tuition; semester fee applies","https://www.uni-saarland.de/en/study/programmes/bachelor/cybersecurity-english.html"]]},
+{n:"University of Aizu",c:"JP",at:[37.524,139.938],city:"Aizuwakamatsu",p:[["Computer Science and Engineering","AIZU","15 Feb to 5 Mar 2027","¥520,800/yr tuition + ¥564,000 non-resident admission fee","https://u-aizu.ac.jp/files/page/admissions/2027ICTG.general.e.pdf"]]},
+{n:"Ritsumeikan University",c:"JP",at:[34.810,135.561],city:"Osaka Ibaraki",p:[["Information Systems","JP","Confirm course intake dates","¥900,800/sem (ISSE ref) + ¥200,000 1st-yr admission fee","https://en.ritsumei.ac.jp/e-ug/"]]},
+{n:"Waseda University",c:"JP",at:[35.706,139.707],city:"Tokyo",p:[["Computer Science and Communications","JP","7 to 28 Jan 2027 (Sep 2027 AO)","Check FSE tuition & test rules on official guide","https://www.waseda.jp/fsci/en/admissions_us/"]]}
+];
+const label={go:"Eligible to apply",step:"Needs a step",no:"Check subject rules",none:"Not checked yet"};
+const regions={"TUM Heilbronn":{"state":"Baden-Württemberg","geo":{"type":"MultiPolygon","coordinates":[[[[9.65,49.776],[9.637,49.69],[9.672,49.683],[9.716,49.724],[9.735,49.684],[9.796,49.725],[9.837,49.699],[9.833,49.651],[9.881,49.603],[9.826,49.551],[9.866,49.54],[9.921,49.581],[9.905,49.555],[9.934,49.555],[9.942,49.478],[10.022,49.479],[10.071,49.542],[10.089,49.505],[10.129,49.505],[10.103,49.442],[10.172,49.392],[10.116,49.376],[10.134,49.347],[10.111,49.336],[10.152,49.325],[10.163,49.279],[10.119,49.255],[10.142,49.252],[10.132,49.2],[10.264,49.143],[10.214,49.098],[10.26,49.091],[10.26,49.04],[10.364,49.03],[10.467,48.938],[10.439,48.909],[10.467,48.894],[10.438,48.85],[10.461,48.813],[10.421,48.776],[10.505,48.69],[10.421,48.665],[10.449,48.698],[10.415,48.702],[10.359,48.659],[10.347,48.696],[10.279,48.71],[10.262,48.67],[10.33,48.615],[10.302,48.611],[10.319,48.53],[10.234,48.519],[10.245,48.501],[10.178,48.466],[10.038,48.463],[10.044,48.434],[9.972,48.384],[10.068,48.286],[10.086,48.185],[10.143,48.104],[10.138,48.021],[10.083,47.961],[10.111,47.939],[10.106,47.883],[10.078,47.871],[10.134,47.819],[10.068,47.789],[10.117,47.763],[10.129,47.677],[10.084,47.676],[10.073,47.639],[10.024,47.691],[9.964,47.654],[9.844,47.679],[9.747,47.607],[9.567,47.586],[9.499,47.653],[9.315,47.677],[9.044,47.824],[9.177,47.738],[9.221,47.668],[9.164,47.654],[8.992,47.748],[9.01,47.73],[8.941,47.732],[9.006,47.695],[8.892,47.655],[8.854,47.684],[8.874,47.708],[8.808,47.742],[8.771,47.72],[8.798,47.68],[8.728,47.697],[8.73,47.766],[8.69,47.763],[8.656,47.806],[8.63,47.766],[8.62,47.804],[8.569,47.814],[8.576,47.789],[8.473,47.77],[8.404,47.679],[8.472,47.643],[8.601,47.677],[8.629,47.651],[8.597,47.647],[8.585,47.6],[8.521,47.638],[8.458,47.605],[8.496,47.585],[8.437,47.571],[8.33,47.575],[8.291,47.614],[8.205,47.626],[8.088,47.563],[7.944,47.55],[7.891,47.594],[7.821,47.595],[7.669,47.537],[7.632,47.562],[7.68,47.571],[7.671,47.593],[7.608,47.581],[7.525,47.66],[7.558,47.881],[7.622,47.974],[7.569,48.036],[7.578,48.121],[7.666,48.221],[7.694,48.302],[7.745,48.33],[7.734,48.399],[7.805,48.514],[7.805,48.593],[7.97,48.756],[8.087,48.802],[8.197,48.957],[8.295,49.004],[8.362,49.1],[8.388,49.234],[8.491,49.301],[8.45,49.333],[8.495,49.36],[8.499,49.393],[8.465,49.392],[8.509,49.441],[8.446,49.45],[8.468,49.473],[8.419,49.552],[8.429,49.586],[8.592,49.525],[8.625,49.552],[8.6,49.613],[8.698,49.627],[8.682,49.579],[8.729,49.522],[8.902,49.511],[8.88,49.474],[8.828,49.477],[8.84,49.441],[8.8,49.418],[8.858,49.405],[8.955,49.461],[8.954,49.512],[9.133,49.52],[9.092,49.546],[9.109,49.583],[9.259,49.586],[9.315,49.657],[9.418,49.645],[9.428,49.712],[9.399,49.73],[9.365,49.705],[9.387,49.727],[9.307,49.738],[9.336,49.742],[9.324,49.768],[9.51,49.786],[9.574,49.742],[9.572,49.779],[9.65,49.776]]]]},"logo":"tum"},"Saarland University":{"state":"Saarland","geo":{"type":"MultiPolygon","coordinates":[[[[7.038,49.643],[7.217,49.572],[7.273,49.593],[7.283,49.545],[7.312,49.542],[7.285,49.512],[7.311,49.479],[7.256,49.44],[7.294,49.397],[7.41,49.378],[7.386,49.293],[7.292,49.246],[7.363,49.145],[7.198,49.115],[7.098,49.154],[7.058,49.113],[7.034,49.188],[6.924,49.223],[6.84,49.214],[6.861,49.179],[6.834,49.151],[6.738,49.165],[6.668,49.28],[6.565,49.349],[6.599,49.367],[6.535,49.434],[6.432,49.474],[6.355,49.465],[6.371,49.548],[6.609,49.52],[6.94,49.639],[7.038,49.643]]]]},"logo":"saarland"},"University of Aizu":{"state":"Fukushima","geo":{"type":"MultiPolygon","coordinates":[[[[140.28,37.977],[140.351,37.95],[140.385,37.953],[140.387,37.968],[140.408,37.973],[140.432,37.954],[140.475,37.947],[140.47,37.92],[140.488,37.9],[140.562,37.911],[140.567,37.923],[140.592,37.906],[140.612,37.916],[140.625,37.9],[140.69,37.888],[140.692,37.852],[140.679,37.837],[140.686,37.815],[140.728,37.782],[140.799,37.777],[140.765,37.796],[140.775,37.806],[140.853,37.796],[140.857,37.891],[140.899,37.904],[140.931,37.896],[140.96,37.832],[140.987,37.824],[141.016,37.671],[141.028,37.667],[141.018,37.663],[141.043,37.481],[141.039,37.364],[141.026,37.324],[141.037,37.317],[141.026,37.314],[141.013,37.253],[141.017,37.23],[141.028,37.238],[141.006,37.213],[140.999,37.111],[140.973,37.038],[140.982,36.995],[140.967,36.971],[140.921,36.934],[140.896,36.943],[140.869,36.932],[140.872,36.923],[140.818,36.909],[140.786,36.856],[140.759,36.872],[140.718,36.872],[140.681,36.893],[140.616,36.904],[140.594,36.939],[140.576,36.943],[140.565,36.913],[140.581,36.905],[140.592,36.873],[140.539,36.859],[140.512,36.822],[140.488,36.818],[140.464,36.792],[140.439,36.822],[140.377,36.838],[140.363,36.885],[140.326,36.893],[140.294,36.932],[140.243,36.944],[140.249,37.026],[140.205,37.024],[140.194,37.064],[140.138,37.106],[140.023,37.143],[139.903,37.154],[139.831,37.132],[139.816,37.118],[139.822,37.085],[139.776,37.092],[139.753,37.071],[139.673,37.058],[139.665,37.041],[139.627,37.034],[139.611,37.014],[139.583,37.015],[139.536,36.981],[139.46,36.97],[139.428,36.925],[139.41,36.927],[139.393,36.911],[139.35,36.913],[139.341,36.928],[139.305,36.926],[139.266,36.941],[139.231,36.937],[139.25,36.956],[139.255,36.99],[139.244,37.015],[139.26,37.047],[139.236,37.116],[139.253,37.165],[139.221,37.209],[139.197,37.194],[139.165,37.238],[139.212,37.286],[139.224,37.32],[139.218,37.334],[139.234,37.344],[139.232,37.388],[139.197,37.411],[139.216,37.443],[139.362,37.47],[139.398,37.46],[139.414,37.51],[139.428,37.514],[139.457,37.518],[139.475,37.503],[139.521,37.514],[139.564,37.502],[139.585,37.513],[139.591,37.528],[139.566,37.546],[139.565,37.598],[139.549,37.611],[139.549,37.649],[139.627,37.689],[139.624,37.71],[139.65,37.73],[139.658,37.755],[139.742,37.818],[139.711,37.855],[139.681,37.847],[139.708,37.856],[139.742,37.821],[139.784,37.832],[139.81,37.803],[139.859,37.827],[139.886,37.81],[139.926,37.814],[139.937,37.828],[139.993,37.759],[140.049,37.779],[140.118,37.735],[140.167,37.757],[140.237,37.747],[140.299,37.809],[140.263,37.836],[140.28,37.977]]]]},"logo":"aizu"},"Ritsumeikan University":{"state":"Osaka","geo":{"type":"MultiPolygon","coordinates":[[[[135.371,35.045],[135.382,35.01],[135.436,35.008],[135.491,34.989],[135.481,34.949],[135.513,34.944],[135.542,34.915],[135.581,34.924],[135.58,34.937],[135.557,34.938],[135.578,34.956],[135.573,34.972],[135.613,34.971],[135.618,34.958],[135.6,34.928],[135.643,34.93],[135.649,34.909],[135.682,34.888],[135.695,34.848],[135.71,34.847],[135.745,34.804],[135.728,34.778],[135.711,34.781],[135.71,34.753],[135.697,34.744],[135.704,34.724],[135.673,34.702],[135.678,34.679],[135.65,34.609],[135.675,34.601],[135.682,34.585],[135.65,34.545],[135.677,34.525],[135.686,34.451],[135.665,34.424],[135.68,34.408],[135.655,34.385],[135.579,34.376],[135.508,34.337],[135.485,34.363],[135.397,34.331],[135.338,34.335],[135.33,34.317],[135.293,34.299],[135.282,34.318],[135.225,34.301],[135.208,34.308],[135.205,34.289],[135.184,34.279],[135.111,34.272],[135.096,34.296],[135.106,34.308],[135.093,34.315],[135.13,34.326],[135.14,34.318],[135.153,34.331],[135.218,34.345],[135.294,34.415],[135.319,34.42],[135.317,34.431],[135.353,34.451],[135.372,34.472],[135.366,34.481],[135.376,34.473],[135.379,34.511],[135.367,34.517],[135.378,34.532],[135.371,34.523],[135.38,34.515],[135.382,34.526],[135.39,34.505],[135.432,34.532],[135.446,34.557],[135.41,34.561],[135.402,34.6],[135.416,34.594],[135.421,34.57],[135.429,34.571],[135.426,34.59],[135.452,34.565],[135.45,34.584],[135.466,34.585],[135.449,34.587],[135.461,34.595],[135.426,34.593],[135.424,34.605],[135.445,34.598],[135.423,34.619],[135.433,34.613],[135.441,34.626],[135.447,34.615],[135.451,34.645],[135.42,34.66],[135.414,34.652],[135.426,34.668],[135.408,34.672],[135.424,34.693],[135.403,34.693],[135.46,34.733],[135.441,34.791],[135.416,34.819],[135.417,34.852],[135.43,34.855],[135.445,34.898],[135.431,34.892],[135.418,34.909],[135.467,34.929],[135.392,34.941],[135.383,34.955],[135.346,34.965],[135.359,34.982],[135.354,35.024],[135.33,35.035],[135.349,35.051],[135.371,35.045]]]]},"logo":"ritsumeikan"},"Waseda University":{"state":"Tokyo","geo":{"type":"MultiPolygon","coordinates":[[[[138.944,35.855],[138.968,35.882],[139.024,35.897],[139.062,35.873],[139.138,35.864],[139.196,35.84],[139.301,35.834],[139.326,35.795],[139.37,35.791],[139.392,35.763],[139.497,35.779],[139.542,35.807],[139.544,35.782],[139.516,35.765],[139.548,35.774],[139.548,35.754],[139.589,35.779],[139.622,35.767],[139.642,35.798],[139.692,35.801],[139.738,35.781],[139.76,35.798],[139.756,35.813],[139.796,35.806],[139.821,35.815],[139.827,35.794],[139.872,35.797],[139.877,35.781],[139.894,35.783],[139.881,35.765],[139.919,35.698],[139.886,35.677],[139.887,35.654],[139.873,35.639],[139.841,35.643],[139.821,35.632],[139.835,35.644],[139.806,35.641],[139.799,35.622],[139.779,35.637],[139.796,35.65],[139.777,35.642],[139.79,35.657],[139.773,35.646],[139.762,35.653],[139.744,35.589],[139.754,35.562],[139.786,35.57],[139.809,35.538],[139.79,35.527],[139.758,35.544],[139.702,35.537],[139.702,35.554],[139.678,35.563],[139.665,35.589],[139.562,35.633],[139.525,35.643],[139.495,35.617],[139.497,35.605],[139.463,35.625],[139.453,35.605],[139.465,35.609],[139.507,35.576],[139.49,35.562],[139.49,35.584],[139.473,35.576],[139.485,35.504],[139.468,35.502],[139.458,35.528],[139.399,35.584],[139.282,35.613],[139.241,35.606],[139.216,35.646],[139.18,35.646],[139.162,35.668],[139.026,35.719],[138.984,35.769],[138.97,35.831],[138.944,35.855]]],[[[139.439,34.679],[139.359,34.702],[139.349,34.765],[139.36,34.799],[139.434,34.77],[139.45,34.715],[139.439,34.679]]],[[[139.273,34.33],[139.245,34.348],[139.243,34.362],[139.279,34.431],[139.291,34.408],[139.278,34.389],[139.273,34.33]]],[[[139.502,34.045],[139.483,34.051],[139.473,34.077],[139.494,34.103],[139.491,34.117],[139.539,34.124],[139.559,34.111],[139.562,34.068],[139.529,34.046],[139.502,34.045]]],[[[139.832,33.046],[139.786,33.068],[139.777,33.1],[139.755,33.104],[139.74,33.131],[139.747,33.156],[139.771,33.158],[139.818,33.12],[139.846,33.116],[139.858,33.078],[139.84,33.075],[139.832,33.046]]]]},"logo":"waseda"}};
+const names={DE:"Germany",JP:"Japan"};
+let student=null,filter="all",map,saved=[];
+try{saved=JSON.parse(localStorage.getItem("saved"))||[]}catch(e){}
+const $=id=>document.getElementById(id);
+function check(type){
+  const s=student;
+  if(!s)return["none",""];
+  const ielts=Number.isFinite(s.ielts)?s.ielts:-1;
+  if(s.q==="hscOther")return["no","A non-science background may not qualify for computer science; verify bridge/foundation options."];
+  if(type==="DE")return["step",s.q==="uni"?"Confirm on anabin or DAAD how much university study is needed for direct entry.":s.q==="al"?"A Level recognition depends on your subjects. Confirm on anabin or DAAD.":"HSC alone usually needs a Studienkolleg year first, which normally requires German."];
+  if(type==="JP")return["step","Confirm English test, EJU/A-Level, and subject equivalency on the official page."];
+  const need=[];
+  if(ielts<5.5)need.push("IELTS 5.5 or another accepted English test");
+  if(!((s.q==="al"&&s.al==="yes")||s.eju==="yes"))need.push("an accepted exam such as EJU or A Level (HSC is not listed)");
+  return need.length?["step","You need "+need.join(", and ")+"."]:["go","You meet the two score requirements we check. Documents, subject equivalency, and selection still apply."];
+}
+const all=unis.flatMap(u=>u.p.map(([name,type,apply,cost,url])=>({id:u.n+name,u,name,type,apply,cost,url})));
+const closes={"TUM Heilbronn":"2027-07-15","Saarland University":"2027-07-15","University of Aizu":"2027-03-05","Ritsumeikan University":"2027-01-12","Waseda University":"2027-01-28"};
+function render(){
+  const res=all.map(p=>({...p,r:check(p.type)}));
+  const list=res.filter(p=>filter==="all"||p.u.c===filter||p.r[0]===filter||(filter==="saved"&&saved.includes(p.id)));
+  $("sum").textContent=student?`${res.filter(p=>p.r[0]==="go").length} eligible, ${res.filter(p=>p.r[0]==="step").length} need a step`:"";
+  const card=p=>`<article class="glass card uni ${p.u.c}"><div class="head"><span class="flag ${p.u.c}" role="img" aria-label="${names[p.u.c]}"></span><span class="mute">${p.u.city}, ${names[p.u.c]}</span></div><h3>${p.name}</h3><div class="mute">${p.u.n}</div><p style="color:var(--${p.r[0]});font-weight:800;margin:10px 0 0">${label[p.r[0]]}</p><p class="mute">${p.r[1]}</p><p>${p.cost}<br><a href="${p.url}" target="_blank" rel="noopener">Official page</a></p><button data-save="${p.id}" aria-pressed="${saved.includes(p.id)}">${saved.includes(p.id)?"Saved":"Save"}</button></article>`;
+  $("list").innerHTML=Object.keys(names).map(c=>{const g=list.filter(p=>p.u.c===c);return g.length?`<h3 class="country"><span class="flag ${c}"></span>${names[c]}</h3>`+g.map(card).join(""):""}).join("")||"<p>Nothing here yet. Try another filter.</p>";
+  const s=res.filter(p=>saved.includes(p.id));
+  $("table").innerHTML=s.length?`<table><tr><th>Program</th><th>Status</th><th>Apply</th><th>Cost</th></tr>${s.map(p=>`<tr><td><span class="flag ${p.u.c}"></span>${p.name}<br><span class="mute">${p.u.n}</span></td><td>${label[p.r[0]]}</td><td>${p.apply}</td><td>${p.cost}</td></tr>`).join("")}</table>`:"Press Save on a program to compare it here.";
+}
+$("days").innerHTML=Object.entries(closes).map(([n,d])=>({n,d,left:Math.ceil((Date.parse(d+"T23:59:59Z")-Date.now())/864e5)})).filter(x=>x.left>0).sort((a,b)=>a.left-b.left).map(x=>({...x,c:unis.find(u=>u.n===x.n)?.c||"DE"})).map(x=>`<div class="glass card uni ${x.c}"><span class="flag ${x.c}" role="img" aria-label="${names[x.c]}"></span><div class="big">${x.left} days</div><h3>${x.n}</h3><div class="mute">Closes ${new Date(x.d+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</div></div>`).join("");
+$("f").onsubmit=e=>{e.preventDefault();student={q:$("q").value,al:$("al").value,eju:$("eju").value,ielts:parseFloat($("ielts").value)};render()};
+$("tabs").onclick=e=>{const f=e.target.closest("button")?.dataset.f;if(!f)return;filter=f;[...$("tabs").children].forEach(b=>b.setAttribute("aria-pressed",b===e.target.closest("button")));render()};
+$("list").onclick=e=>{const btn=e.target.closest("[data-save]");const id=btn?.dataset.save;if(!id)return;saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];try{localStorage.setItem("saved",JSON.stringify(saved))}catch(err){}render()};
+const seen=new Set();
+
+const facts={DE:["HSC alone usually needs a Studienkolleg foundation year first.","Studienkolleg normally requires German, so start early.","Confirm your qualification on anabin or DAAD."],JP:["Universities ask for 12 years of schooling.","Many use the EJU exam, held in June and November.","Some degrees are fully in English, but Japanese helps with daily life and jobs."]};
+
+function intro(){$("info").innerHTML="";$("info").classList.add("shut")}
+function country(c){$("info").innerHTML=`<div class="hero ${c}"><span class="flag ${c}"></span><h3>${names[c]}</h3></div>${facts[c].map((x,i)=>`<div class="fact ${c}"><b>${i+1}</b><span>${x}</span></div>`).join("")}`}
+let now=-1;
+function show(u){
+  seen.add(u.n);now=unis.indexOf(u);
+  const left=Math.ceil((new Date(closes[u.n]+"T23:59:59")-Date.now())/864e5);
+  const km=Math.round(12742*Math.asin(Math.sqrt(Math.sin((u.at[0]-23.81)*Math.PI/360)**2+Math.cos(u.at[0]*Math.PI/180)*Math.cos(23.81*Math.PI/180)*Math.sin((u.at[1]-90.41)*Math.PI/360)**2))/100)*100;
+  const pct=Math.max(4,100-Math.max(0,left)/2);
+  $("info").innerHTML=`<div class="hero ${u.c}"><span class="flag ${u.c}"></span><h3>${u.n}</h3><p>${u.city}, ${names[u.c]}</p></div><div class="stats"><div class="ring" style="--p:${pct}"><span><b>${left>0?left:0}</b>days left</span></div><div class="tile"><b>${km.toLocaleString()}</b>km from Dhaka</div></div>`+all.filter(p=>p.u===u).map(p=>{const[c,why]=check(p.type);return `<details class="prog"><summary>${p.name}${student?`<em style="color:var(--${c})">${label[c]}</em>`:""}</summary>${student?`<p>${why}</p>`:""}<p><span class="chip">${p.apply}</span><span class="chip">${p.cost}</span></p><a class="btn" href="${p.url}" target="_blank" rel="noopener">Official page</a></details>`}).join("");
+}
+$("next").onclick=()=>show(unis[(now+1)%unis.length]);
+$("full").onclick=()=>{const on=$("wrap").classList.toggle("full");$("full").textContent=on?"Shrink":"Expand";map&&map.invalidateSize()};
+if(window.L){
+  map=L.map("map",{scrollWheelZoom:true,touchZoom:true,zoomSnap:.5,minZoom:1});
+  map.attributionControl.addAttribution("Borders: Natural Earth, deutschlandGeoJSON, dataofjapan");
+  const short={tum:"TUM",saarland:"UdS",aizu:"UoA",ritsumeikan:"RU",waseda:"WU"};
+  const pins=L.layerGroup(),flags=L.layerGroup();
+  map.createPane("states").style.zIndex=450;
+  const zoomTo=c=>map.flyToBounds(unis.filter(u=>!c||u.c===c).map(u=>u.at),{padding:[60,60],maxZoom:7});
+  unis.forEach(u=>{
+    const r=regions[u.n];
+    const state=L.geoJSON(r.geo,{pane:"states",style:{className:"state"}}).addTo(map);
+    const light=on=>state.eachLayer(l=>l.getElement()?.classList.toggle("on",on));
+    const pin=L.marker(u.at,{title:u.n,icon:L.divIcon({className:u.c,iconSize:[44,44],html:`<span class="logo"><img src="logos/${r.logo}.png" alt="${short[r.logo]}" onerror="this.replaceWith(document.createTextNode('${short[r.logo]}'))"></span>`})}).addTo(pins);
+    [pin,state].forEach(x=>x.on("mouseover click",()=>light(true)).on("mouseout",()=>light(false)));
+    pin.on("click",()=>show(u));state.on("click",()=>show(u));
+    state.bindTooltip(`${r.state}: ${u.n}`,{sticky:true});
+  });
+  [["DE",[51.2,10.4]],["JP",[37.5,138.5]]].forEach(([c,at])=>L.marker(at,{title:names[c],icon:L.divIcon({className:c,html:'<span class="pin"></span>',iconSize:[34,24]})}).on("click",()=>{zoomTo(c);country(c)}).addTo(flags));
+  const swap=()=>{const near=map.getZoom()>=5;map[near?"addLayer":"removeLayer"](pins);map[near?"removeLayer":"addLayer"](flags)};
+  map.on("zoomend",swap);
+  map.fitBounds(unis.map(u=>u.at),{padding:[30,30]});swap();
+  $("zoom").onclick=e=>{const b=e.target.closest("button");if(b){zoomTo(b.dataset.z);b.dataset.z?country(b.dataset.z):intro()}};
+  intro();
+  fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json").then(r=>r.json()).then(w=>{
+    const shapes=topojson.feature(w,w.objects.countries);
+    shapes.features=shapes.features.filter(f=>!["643","242","010"].includes(f.id));
+    const fill={"276":"#ffce00","392":"#ff5c7c","050":"#7ee8bd"};
+    L.geoJSON(shapes,{onEachFeature:(f,l)=>{const c={"276":"DE","392":"JP"}[f.id];if(c)l.on("click",()=>{zoomTo(c);country(c)})},style:f=>({color:"#6d67a8",weight:.6,fillColor:fill[f.id]||"#38336a",fillOpacity:fill[f.id]?.55:.9})}).addTo(map);
+  }).catch(()=>map.attributionControl.addAttribution("Country shapes could not load"));
+}else $("map").textContent="The map could not load.";
+render();
+</script>
+<script>
+const sch=[
+["JP","MEXT Government Scholarship","Undergraduate: about ¥117,000 a month with tuition covered. Very competitive. Apply through the Embassy of Japan in Dhaka.","Before you go","https://www.studyinjapan.go.jp/en/"],
+["JP","JASSO Honors Scholarship","¥48,000 a month. Partial support via reservation or university nomination (verify income/enrollment rules).","Before or after arrival","https://www.jasso.go.jp/en/"],
+["JP","Ritsumeikan tuition reduction","Reductions exist for English-based applicants; verify 2027+ tuition reduction policy on the official page.","With admission","https://en.ritsumei.ac.jp/e-ug/"],
+["JP","Waseda scholarships","Amounts and eligibility depend on your specific English-based degree and admissions track.","Check timing","https://www.waseda.jp/inst/admission/?p=7186"],
+["DE","Deutschlandstipendium","Historically €300 a month (merit-based) at participating universities. Confirm current terms.","After enrolment","https://www.deutschlandstipendium.de/"],
+["DE","DAAD scholarship database","Search directory by country and level. Full funding for a first bachelor's degree is rare.","Check each one","https://www.daad.de/en/"]];
+function drawSch(c){$("sch").innerHTML=sch.filter(x=>!c||x[0]===c).map(([k,n,d,w,u])=>`<article class="glass card uni ${k}"><span class="flag ${k}"></span><h3>${n}</h3><p>${d}</p><p class="mute">${w}</p><a href="${u}" target="_blank" rel="noopener">Official source</a></article>`).join("")}
+$("stabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("stabs").children].forEach(x=>x.setAttribute("aria-pressed",x===b));drawSch(b.dataset.c)};
+drawSch("");
+
+const tuition={"TUM Heilbronn":"","Saarland University":0,"University of Aizu":520800,"Ritsumeikan University":1801600,"Waseda University":""};
+$("cu").innerHTML=unis.map(u=>`<option>${u.n}</option>`).join("");
+function calc(){
+  const de=unis.find(u=>u.n===$("cu").value)?.c==="DE",sign=de?"€":"¥";
+  const rawT=$("ct").value.trim();
+  const living=Math.max(0,Number($("cl").value)||0);
+  const ship=Math.max(0,Number($("cs").value)||0);
+  const t=rawT===""?0:Math.max(0,Number(rawT)||0);
+  const total=Math.max(0,(living-ship)*12)+t;
+  $("total").textContent=sign+Math.round(total).toLocaleString();
+  $("cnote").textContent=(rawT===""?"Tuition not entered yet (showing living cost minus scholarship). ":"")+(de?"Living default is the €992 visa amount, which may change in 2027. Semester fees are extra.":"Living default is the ¥105,000 national average. Tokyo usually costs more. Admission fees are extra.");
+}
+function pick(){$("cl").value=unis.find(u=>u.n===$("cu").value).c==="DE"?992:105000;$("ct").value=tuition[$("cu").value];$("cs").value=0;calc()}
+$("cu").onchange=pick;["cl","ct","cs"].forEach(i=>$(i).oninput=calc);pick();
+
+const docs=[["Passport","Valid for your whole first year"],["Certificates and transcripts","SSC and HSC, or A Level"],["English test score","IELTS or another accepted test"],["Entrance exam or language course","EJU for Japan, German for Studienkolleg"],["Recommendation letter","Ask your teacher early"],["Proof of funds","Needed for the visa"],["Application submitted","Before the deadline"],["Visa applied","After your admission letter"]];
+let done=[];try{done=JSON.parse(localStorage.getItem("docs"))||[]}catch(e){}
+$("dlist").innerHTML=docs.map(([d,h],i)=>`<label class="task"><input type="checkbox" value="${i}" ${done.includes(String(i))?"checked":""}><span class="tick"></span><span><b>${d}</b><small>${h}</small></span></label>`).join("");
+const bar=()=>{const p=Math.round(done.length/docs.length*100);$("dbar").style.width=p+"%";$("dpct").textContent=p+"%";$("dleft").textContent=p===100?"Everything is ready":`${docs.length-done.length} steps left`};
+$("dlist").onchange=()=>{done=[...$("dlist").querySelectorAll(":checked")].map(x=>x.value);try{localStorage.setItem("docs",JSON.stringify(done))}catch(e){}bar()};bar();
+$("share").onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);$("share").textContent="Link copied"}}catch(e){}};
+
+const air={"TUM Heilbronn":["STR","Stuttgart Airport"],"Saarland University":["FRA","Frankfurt Airport"],"University of Aizu":["NRT","Narita Airport"],"Ritsumeikan University":["KIX","Kansai Airport"],"Waseda University":["NRT","Narita Airport"]};
+let path,plane,timer;
+function route(u){
+  const[code,airport]=air[u.n];
+  $("info").querySelectorAll(".links").forEach(el=>el.remove());
+  $("info").insertAdjacentHTML("beforeend",`<p class="links"><a class="btn" href="https://www.google.com/travel/flights?q=${encodeURIComponent("Flights from DAC to "+code)}" target="_blank" rel="noopener">Fares DAC to ${code}</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(airport)}&destination=${u.at.join(",")}&travelmode=transit" target="_blank" rel="noopener">Airport route</a></p>`);
+  if(!map)return;
+  clearInterval(timer);path?.remove();plane?.remove();
+  const a=[23.81,90.41],b=u.at,pts=Array.from({length:101},(_,i)=>{const t=i/100;return[a[0]+(b[0]-a[0])*t+Math.sin(Math.PI*t)*10,a[1]+(b[1]-a[1])*t]});
+  path=L.polyline(pts,{className:"fly",interactive:false}).addTo(map);
+  plane=L.marker(a,{interactive:false,icon:L.divIcon({className:"",html:'<span class="plane"></span>',iconSize:[14,14]})}).addTo(map);
+  map.flyToBounds(pts,{padding:[50,50]});
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){plane.setLatLng(b);return}
+  let i=0;timer=setInterval(()=>{plane.setLatLng(pts[i=(i+1)%101])},40);
+}
+const baseShow=show;
+show=u=>{baseShow(u);route(u)};
+</script>
+<script>
+function panel(open){
+  $("info").classList.toggle("shut",!open);
+  $("toggle").classList.remove("new");
+  $("toggle").setAttribute("aria-expanded",open);
+  $("toggle").querySelector("span").textContent=open?"Close":"Guide";
+  if(!open&&typeof timer!=="undefined")clearInterval(timer);
+}
+$("toggle").onclick=()=>{const open=$("info").classList.contains("shut");if(open&&!$("info").innerHTML)show(unis[0]);else panel(open)};
+new MutationObserver(()=>panel($("info").innerHTML!=="")).observe($("info"),{childList:true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")panel(false)});
+</script>
+<script>
+(()=>{
+const nav=document.querySelector("nav"),target=a=>document.querySelector(a.getAttribute("href"));
+const links=[...nav.querySelectorAll("a")].sort((a,b)=>target(a).compareDocumentPosition(target(b))&4?-1:1);
+links.forEach(a=>{a.draggable=false;nav.append(a)});
+const pill=document.createElement("span");pill.id="slide";nav.prepend(pill);
+let current,drag=false,moved=false,start=0;
+function mark(a){current=a;links.forEach(x=>x.classList.toggle("on",x===a));if(!drag&&nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:a.offsetLeft-(nav.clientWidth-a.offsetWidth)/2});Object.assign(pill.style,{width:a.offsetWidth+"px",height:a.offsetHeight+"px",transform:`translate(${a.offsetLeft}px,${a.offsetTop}px)`})}
+function spy(){
+  if(drag)return;
+  let a=links[0];
+  links.forEach(x=>{if(target(x).getBoundingClientRect().top<160)a=x});
+  if(scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)a=links[links.length-1];
+  mark(a);
+}
+const under=e=>document.elementFromPoint?.(e.clientX,e.clientY)?.closest("nav a");
+nav.onpointerdown=e=>{drag=true;moved=false;start=e.clientX};
+addEventListener("pointermove",e=>{if(!drag)return;if(Math.abs(e.clientX-start)>10)moved=true;const a=moved&&under(e);if(a)mark(a)});
+addEventListener("pointerup",()=>{if(!drag)return;drag=false;if(moved)target(current).scrollIntoView({behavior:"smooth"})});
+addEventListener("pointercancel",()=>{drag=false;spy()});
+addEventListener("scroll",spy,{passive:true});
+addEventListener("resize",spy);
+document.fonts?.ready.then(spy);
+spy();
+})();
+</script>
+<script>
+(()=>{
+const nav=document.querySelector("nav");
+const fit=()=>document.querySelectorAll("h2[id]").forEach(h=>h.style.scrollMarginTop=nav.offsetHeight+20+"px");
+addEventListener("resize",fit);document.fonts?.ready.then(fit);fit();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("wrap").classList.contains("full"))$("full").click()});
+document.querySelectorAll("#days h3").forEach(h=>{if(h.textContent==="Ritsumeikan University")h.insertAdjacentHTML("afterend",'<div style="color:var(--step)">Date not confirmed for this course</div>')});
+})();
+</script>
+</body>
+</html>

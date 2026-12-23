@@ -1,0 +1,25 @@
+name: Check official pages
+on:
+  schedule:
+    - cron: "0 3 * * 1"   # Mondays, 9:00 AM Dhaka time
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 check.py
+      - name: Open an issue if something changed
+        if: hashFiles('report.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Official pages need checking ($(date +%F))" --body-file report.md
+      - name: Save page fingerprints
+        run: |
+          git config user.name "page-checker"
+          git config user.email "actions@github.com"
+          git add hashes.json
+          git diff --cached --quiet || (git commit -m "Update page fingerprints" && git push)
